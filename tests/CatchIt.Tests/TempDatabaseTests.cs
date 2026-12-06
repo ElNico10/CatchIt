@@ -25,7 +25,8 @@ public abstract class TempDatabaseTests : IDisposable
     {
         // SQLite keeps pooled connections open, which would stop the file being deleted.
         SqliteConnection.ClearAllPools();
-        if (File.Exists(DbPath)) File.Delete(DbPath);
+        foreach (var f in new[] { DbPath, DbPath + "-wal", DbPath + "-shm" })
+            if (File.Exists(f)) File.Delete(f);
         GC.SuppressFinalize(this);
     }
 
