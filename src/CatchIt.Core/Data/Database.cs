@@ -38,6 +38,15 @@ public class Database
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
         using var conn = Open();
+
+        // WAL lets searches keep reading while a price refresh or an import writes, instead of failing with
+        // "database is locked". The mode is stored in the file, so setting it once here covers every later connection.
+        using (var wal = conn.CreateCommand())
+        {
+            wal.CommandText = "PRAGMA journal_mode = WAL;";
+            wal.ExecuteNonQuery();
+        }
+
         using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = Schema;
