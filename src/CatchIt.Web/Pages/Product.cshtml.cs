@@ -10,7 +10,7 @@ namespace CatchIt.Web.Pages;
 /// One listing in detail (user stories #7, #8, #12, #13, #14): price, sale flag, lowest and highest price, 90-day
 /// average, the price history chart, suggested alternatives, and the watchlist buttons for logged-in users.
 /// </summary>
-public class ProductModel(ProductDetailService details, WatchlistService watchlist, Session session) : PageModel
+public class ProductModel(ProductDetailService details, ListingSearchService search, WatchlistService watchlist, Session session) : PageModel
 {
     /// <summary>The listing to show.</summary>
     [BindProperty(SupportsGet = true)] public long Id { get; set; }
@@ -44,6 +44,12 @@ public class ProductModel(ProductDetailService details, WatchlistService watchli
 
     /// <summary>True when somebody is logged in (guests cannot use the watchlist).</summary>
     public bool CanWatch => session.IsLoggedIn;
+
+    /// <summary>This product at every marketplace that sells it, cheapest first (user story #6).</summary>
+    public IReadOnlyList<ListingHit> Offers { get; private set; } = [];
+
+    /// <summary>Whether today's price is a good one, or null without enough history.</summary>
+    public PriceVerdict? Verdict { get; private set; }
 
     /// <summary>The query-string value for a range.</summary>
     public static string Key(ChartRange r) => r switch { ChartRange.ThreeMonths => "3m", ChartRange.SixMonths => "6m", ChartRange.TwelveMonths => "12m", _ => "all" };
@@ -87,6 +93,14 @@ public class ProductModel(ProductDetailService details, WatchlistService watchli
             Target = item?.TargetPrice;
         }
 
+        // shortcut: the offers come from a search for the product's name, capped at 500 listings, so a name shared by
+        // more than 500 listings could hide a marketplace; add a listings-by-product query to Core if that ever matters.
+        Offers = search.Search(Detail.Listing.ProductName, ListingFilters.None, 500).Hits
+            .Where(h => h.ProductId == Detail.Listing.ProductId).ToList();
+        if (Offers.Count == 0)
+            Offers = [Detail.Listing];
+        Verdict = PriceVerdict.For(Detail.Listing.CurrentPrice, Detail.Average90, Detail.Extremes?.LowPrice);
+
         var asOf = details.Today;
         SelectedRange = Range switch
         {
@@ -97,7 +111,7 @@ public class ProductModel(ProductDetailService details, WatchlistService watchli
             _ => PriceChartMath.DefaultRange(Detail.History, asOf),
         };
         var points = PriceChartMath.Filter(Detail.History, SelectedRange, asOf);
-        Chart = PriceChartMath.HasEnoughHistory(points) ? ChartSvg.Render(points) : null;
+        Chart = PriceChartMath.HasEnoughHistory(points) ? ChartSvg.Render(points, Detail.Average90) : null;
         return Page();
     }
 }

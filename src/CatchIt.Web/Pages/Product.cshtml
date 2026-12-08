@@ -5,99 +5,212 @@
     var d = Model.Detail!;
     var l = d.Listing;
     ViewData["Title"] = l.ProductName;
+    var cheapest = Model.Offers.Min(o => o.CurrentPrice);
+    var verdictClass = Model.Verdict?.Kind switch
+    {
+        VerdictKind.Lowest => "v-lowest",
+        VerdictKind.Sale => "v-sale",
+        VerdictKind.High => "v-high",
+        _ => "v-typical",
+    };
 }
-<h1 id="name">@l.ProductName @if (l.OnSale) { <span class="sale" id="on-sale">On Sale</span> }</h1>
-<p>
-    @l.BrandName (@Format.Tier(l.QualityTier)) &middot; sold by @l.MarketplaceName, seller rating @l.SellerRating.ToString("0.0")
-    @if (!string.IsNullOrEmpty(d.Category)) { <text>&middot; @d.Category</text> }
-</p>
-<p><strong id="price">@Format.Money(l.CurrentPrice)</strong>
-    @if (d.ProductRating is { } rating) { <text>&middot; rated @rating.ToString("0.0") of 5 (@d.RatingCount reviews)</text> }
-</p>
-<ul id="facts">
-    @if (d.Extremes is { } e)
-    {
-        <li id="lowest">Lowest ever: @Format.Money(e.LowPrice) on @Format.Date(e.LowDate)</li>
-        <li id="highest">Highest ever: @Format.Money(e.HighPrice) on @Format.Date(e.HighDate)</li>
-    }
-    <li id="average">90-day average: @(d.Average90 is { } avg ? Format.Money(avg) : PriceChartMath.NotEnoughHistoryMessage)</li>
-</ul>
 
-<h2>Price history</h2>
-<p id="ranges">
-    @foreach (var r in new[] { ChartRange.ThreeMonths, ChartRange.SixMonths, ChartRange.TwelveMonths, ChartRange.All })
-    {
-        if (r == Model.SelectedRange)
+<div class="page">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Search</a> / <a href="/?q=@Uri.EscapeDataString(l.BrandName)">@l.BrandName</a></nav>
+
+    <div class="product-top">
+        <div class="product-title">
+            <h1 id="name">@l.ProductName</h1>
+            <p class="product-meta">
+                <span>@l.BrandName · @Format.Tier(l.QualityTier) brand</span>
+                @if (!string.IsNullOrEmpty(d.Category)) { <span>@d.Category</span> }
+                @if (d.ProductRating is { } rating)
+                {
+                    <span class="rating"><span class="stars" aria-hidden="true">★</span>@rating.ToString("0.0") from @(d.RatingCount?.ToString("N0") ?? "0") reviews</span>
+                }
+            </p>
+
+            <dl class="facts">
+                @if (d.Extremes is { } e)
+                {
+                    <div id="lowest">
+                        <dt>Lowest ever</dt>
+                        <dd>@Format.Money(e.LowPrice)<span class="when">@Format.Date(e.LowDate)</span></dd>
+                    </div>
+                    <div id="highest">
+                        <dt>Highest ever</dt>
+                        <dd>@Format.Money(e.HighPrice)<span class="when">@Format.Date(e.HighDate)</span></dd>
+                    </div>
+                }
+                <div id="average">
+                    <dt>90-day average</dt>
+                    @if (d.Average90 is { } avg)
+                    {
+                        <dd>@Format.Money(avg)<span class="when">at @l.MarketplaceName</span></dd>
+                    }
+                    else
+                    {
+                        <dd class="wordy">@PriceChartMath.NotEnoughHistoryMessage</dd>
+                    }
+                </div>
+            </dl>
+        </div>
+
+        <aside class="buybox" aria-label="Price and watchlist">
+            <p class="where">At @l.MarketplaceName · seller <span class="rating"><span class="stars" aria-hidden="true">★</span>@l.SellerRating.ToString("0.0")</span></p>
+            <span class="big-price" id="price">@Format.Money(l.CurrentPrice)</span>
+            @if (l.OnSale)
+            {
+                <p><span class="tag tag-lg" id="on-sale">On Sale</span></p>
+            }
+            @if (Model.Verdict is { } verdict)
+            {
+                <p class="verdict @verdictClass" id="verdict"><strong>@verdict.Headline</strong><span>@verdict.Detail</span></p>
+            }
+            @if (Model.Offers.Count > 1 && cheapest is { } low && l.CurrentPrice > low)
+            {
+                <p class="small gap-top">@Format.Money(low) elsewhere. <a href="#offers">Compare marketplaces</a></p>
+            }
+
+            <hr />
+
+            @if (Model.CanWatch)
+            {
+                @if (Model.IsWatching)
+                {
+                    <form method="post" asp-page-handler="Target" asp-route-id="@Model.Id" asp-route-range="@Model.Range">
+                        <label for="target" class="small"><strong>Target price</strong>. The dashboard shows this product once it costs this much or less.</label>
+                        <div class="target-row">
+                            <input id="target" name="TargetPrice" class="input input-money" inputmode="decimal" placeholder="0.00" value="@(Model.Target?.ToString("0.00"))" />
+                            <button type="submit" id="save-target" class="btn">Save target</button>
+                        </div>
+                    </form>
+                    <form method="post" asp-page-handler="Unwatch" asp-route-id="@Model.Id" asp-route-range="@Model.Range" class="gap-top">
+                        <button type="submit" id="unwatch" class="btn-link btn-remove">Remove from watchlist</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Watch" asp-route-id="@Model.Id" asp-route-range="@Model.Range">
+                        <button type="submit" id="watch" class="btn">Add to watchlist</button>
+                    </form>
+                    <p class="small muted gap-top">Then set a target price and the dashboard tells you when it is reached.</p>
+                }
+                @if (Model.Message is { } message)
+                {
+                    <p id="message" class="notice @(Model.MessageIsError ? "error" : "ok")" role="status">@message</p>
+                }
+            }
+            else
+            {
+                <p id="login-hint" class="small flush"><a href="/Login?returnUrl=@Uri.EscapeDataString("/Product?id=" + Model.Id)">Log in</a> to watch this product and set a target price.</p>
+            }
+        </aside>
+    </div>
+
+    <section class="section" aria-labelledby="history-title">
+        <div class="section-head">
+            <h2 id="history-title">Price history</h2>
+            <div class="segmented" id="ranges" role="group" aria-label="Time range">
+                @foreach (var r in new[] { ChartRange.ThreeMonths, ChartRange.SixMonths, ChartRange.TwelveMonths, ChartRange.All })
+                {
+                    if (r == Model.SelectedRange)
+                    {
+                        <strong aria-current="true">@ProductModel.Label(r)</strong>
+                    }
+                    else
+                    {
+                        <a href="/Product?id=@Model.Id&range=@ProductModel.Key(r)#history-title">@ProductModel.Label(r)</a>
+                    }
+                }
+            </div>
+        </div>
+        @if (Model.Chart is { } chart)
         {
-            <strong>@ProductModel.Label(r)</strong>
+            <figure class="chart-figure">
+                <div class="chart-scroll">@Html.Raw(chart)</div>
+                <div class="chart-tip" hidden></div>
+            </figure>
+            <ul class="legend">
+                <li><i></i>Price at @l.MarketplaceName</li>
+                @if (d.Average90 != null) { <li><i class="l-avg"></i>90-day average</li> }
+                <li><i class="l-band"></i>Named sale periods (Black Friday, summer sale and so on)</li>
+                <li><i class="l-now"></i>Today</li>
+            </ul>
         }
         else
         {
-            <a href="/Product?id=@Model.Id&range=@ProductModel.Key(r)">@ProductModel.Label(r)</a>
+            <p id="no-chart" class="empty-note">@PriceChartMath.NotEnoughHistoryMessage for this range.</p>
         }
-        <text> </text>
-    }
-</p>
-@if (Model.Chart is { } chart)
-{
-    @Html.Raw(chart)
-}
-else
-{
-    <p id="no-chart">@PriceChartMath.NotEnoughHistoryMessage</p>
-}
+    </section>
 
-<h2>Watchlist</h2>
-@if (Model.CanWatch)
-{
-    @if (Model.IsWatching)
-    {
-        <form method="post" asp-page-handler="Unwatch" asp-route-id="@Model.Id" asp-route-range="@Model.Range" class="inline">
-            <button type="submit" id="unwatch">Remove from watchlist</button>
-        </form>
-        <form method="post" asp-page-handler="Target" asp-route-id="@Model.Id" asp-route-range="@Model.Range">
-            <label for="target">Target price</label>
-            <input id="target" name="TargetPrice" inputmode="decimal" value="@(Model.Target?.ToString("0.00"))" />
-            <button type="submit" id="save-target">Save target</button>
-        </form>
-    }
-    else
-    {
-        <form method="post" asp-page-handler="Watch" asp-route-id="@Model.Id" asp-route-range="@Model.Range">
-            <button type="submit" id="watch">Add to watchlist</button>
-        </form>
-    }
-    @if (Model.Message is { } message)
-    {
-        <p id="message" class="@(Model.MessageIsError ? "error" : "ok")">@message</p>
-    }
-}
-else
-{
-    <p id="login-hint"><a href="/Login?returnUrl=@Uri.EscapeDataString("/Product?id=" + Model.Id)">Log in</a> to save this product to a watchlist.</p>
-}
+    <section class="section" id="offers" aria-labelledby="offers-title">
+        <div class="section-head">
+            <h2 id="offers-title">Compare marketplaces</h2>
+            <p>@Model.Offers.Count @(Model.Offers.Count == 1 ? "marketplace sells" : "marketplaces sell") this product. Cheapest first.</p>
+        </div>
+        <div class="table-wrap">
+            <table class="data stackable">
+                <thead><tr><th>Marketplace</th><th>Seller rating</th><th class="num">Difference</th><th class="num">Price</th></tr></thead>
+                <tbody>
+                @foreach (var o in Model.Offers)
+                {
+                    var here = o.ListingId == l.ListingId;
+                    <tr class="@(here ? "current" : null)">
+                        <td class="product">
+                            @if (here) { <strong>@o.MarketplaceName</strong> <span class="label">Viewing</span> }
+                            else { <a href="/Product?id=@o.ListingId">@o.MarketplaceName</a> }
+                            @if (o.OnSale) { <span class="tag">On Sale</span> }
+                        </td>
+                        <td data-label="Seller"><span class="rating"><span class="stars" aria-hidden="true">★</span>@o.SellerRating.ToString("0.0")</span></td>
+                        <td class="num" data-label="Difference">
+                            @if (o.CurrentPrice is { } p && cheapest is { } c)
+                            {
+                                if (p <= c) { <span class="down">Cheapest</span> }
+                                else { <span class="muted">+@Format.Money(p - c)</span> }
+                            }
+                        </td>
+                        <td class="price">@Format.Money(o.CurrentPrice)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-<h2>Alternatives</h2>
-@if (d.Alternatives.Count == 0)
-{
-    <p id="no-alternatives">No alternatives to suggest for this product.</p>
-}
-else
-{
-    <table id="alternatives">
-        <thead><tr><th>Product</th><th>Brand</th><th>Marketplace</th><th>Price</th><th>Why</th></tr></thead>
-        <tbody>
-        @foreach (var a in d.Alternatives)
+    <section class="section" aria-labelledby="alt-title">
+        <div class="section-head">
+            <h2 id="alt-title">Alternatives</h2>
+            @if (d.Alternatives.Count > 0) { <p>Suggested from brand tier, reviews and last year's prices.</p> }
+        </div>
+        @if (d.Alternatives.Count == 0)
         {
-            <tr>
-                <td><a href="/Product?id=@a.ListingId">@a.ProductName</a></td>
-                <td>@a.BrandName (@Format.Tier(a.QualityTier))</td>
-                <td>@a.MarketplaceName</td>
-                <td>@Format.Money(a.Price)</td>
-                <td>@string.Join(", ", a.Tags)</td>
-            </tr>
+            <p id="no-alternatives" class="empty-note">Nothing cheaper, better reviewed or likely to drop soon in the same category.</p>
         }
-        </tbody>
-    </table>
-}
-<p><a href="/">Back to search</a></p>
+        else
+        {
+            <div class="table-wrap">
+                <table id="alternatives" class="data stackable">
+                    <thead><tr><th>Product</th><th>Why</th><th>Rating</th><th class="num">Price</th></tr></thead>
+                    <tbody>
+                    @foreach (var a in d.Alternatives)
+                    {
+                        <tr>
+                            <td class="product">
+                                <a href="/Product?id=@a.ListingId">@a.ProductName</a>
+                                <span class="sub">@a.BrandName · @Format.Tier(a.QualityTier) · at @a.MarketplaceName</span>
+                            </td>
+                            <td><span class="why">@foreach (var tag in a.Tags) { <span class="label">@tag</span> }</span></td>
+                            <td>
+                                @if (a.Rating is { } ar) { <span class="rating"><span class="stars" aria-hidden="true">★</span>@ar.ToString("0.0")</span> <span class="muted small">(@(a.RatingCount?.ToString("N0") ?? "0"))</span> }
+                                else { <span class="muted">No reviews</span> }
+                            </td>
+                            <td class="price">@Format.Money(a.Price)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

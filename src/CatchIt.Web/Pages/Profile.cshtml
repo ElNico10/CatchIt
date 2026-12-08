@@ -3,21 +3,46 @@
 @{
     ViewData["Title"] = "Profile";
 }
-<h1>Your profile</h1>
-<form method="post" asp-page-handler="Save">
-    <p><label for="name">Name</label><br /><input id="name" name="Name" value="@Model.Name" /></p>
-    <p><label for="email">Email</label><br /><input id="email" name="Email" type="email" value="@Model.Email" /></p>
-    <button type="submit" id="save">Save</button>
-    @if (Model.ProfileMessage is { } saved) { <p class="ok" id="profile-message">@saved</p> }
-    @if (Model.ProfileError is { } profileError) { <p class="error" id="profile-error" role="alert">@profileError</p> }
-</form>
+<div class="page">
+    <div class="page-head"><h1>Profile</h1></div>
 
-<h2>Change password</h2>
-<form method="post" asp-page-handler="Password">
-    <p><label for="current">Current password</label><br /><input id="current" name="CurrentPassword" type="password" /></p>
-    <p><label for="new">New password</label><br /><input id="new" name="NewPassword" type="password" /></p>
-    <p><label for="again">New password again</label><br /><input id="again" name="ConfirmPassword" type="password" /></p>
-    <button type="submit" id="change-password">Change password</button>
-    @if (Model.PasswordMessage is { } changed) { <p class="ok" id="password-message">@changed</p> }
-    @if (Model.PasswordError is { } passwordError) { <p class="error" id="password-error" role="alert">@passwordError</p> }
-</form>
+    <section class="stack" aria-labelledby="details-title">
+        <h2 id="details-title">Your details</h2>
+        <form method="post" asp-page-handler="Save">
+            <div class="field">
+                <label for="name">Name</label>
+                <input id="name" name="Name" class="input" autocomplete="name" value="@Model.Name" />
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="Email" type="email" class="input" autocomplete="email" value="@Model.Email" />
+                <p class="hint">This is also how you log in.</p>
+            </div>
+            @if (Model.ProfileMessage is { } saved) { <p class="notice ok" id="profile-message" role="status">@saved</p> }
+            @if (Model.ProfileError is { } profileError) { <p class="notice error" id="profile-error" role="alert">@profileError</p> }
+            <button type="submit" id="save" class="btn">Save details</button>
+        </form>
+    </section>
+
+    <section class="stack" aria-labelledby="password-title">
+        <h2 id="password-title">Change password</h2>
+        <form method="post" asp-page-handler="Password">
+            <div class="field">
+                <label for="current">Current password</label>
+                <input id="current" name="CurrentPassword" type="password" class="input" autocomplete="current-password" />
+            </div>
+            <div class="field">
+                <label for="new">New password</label>
+                <input id="new" name="NewPassword" type="password" class="input" autocomplete="new-password" />
+                <p class="hint">At least 8 characters, with a letter and a number.</p>
+            </div>
+            <div class="field">
+                <label for="again">New password again</label>
+                <input id="again" name="ConfirmPassword" type="password" class="input" autocomplete="new-password" />
+            </div>
+            @if (Model.PasswordMessage is { } changed) { <p class="notice ok" id="password-message" role="status">@changed</p> }
+            @if (Model.PasswordError is { } passwordError) { <p class="notice error" id="password-error" role="alert">@passwordError</p> }
+            <button type="submit" id="change-password" class="btn">Change password</button>
+        </form>
+    </section>
+</div>

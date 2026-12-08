@@ -4,23 +4,28 @@
 @{
     ViewData["Title"] = "Admin";
 }
-<h1>Admin</h1>
-@if (!Model.Allowed)
-{
-    <p class="error" id="denied" role="alert">@Model.Denied</p>
-}
-else
-{
-    <p id="last">
-        @if (Model.Last is { } last) { <text>Last refresh: @last.RefreshedAt.ToString("u") (@last.ListingsUpdated.ToString("N0") listings).</text> }
-        else { <text>Prices have never been refreshed.</text> }
-    </p>
-    <p>Prices are SIMULATED and move by up to @PriceRefreshService.MaxChangePercent% each refresh. On the full catalog this can take a while.</p>
-    <form method="post" asp-page-handler="Refresh">
-        <button type="submit" id="refresh">Refresh prices now</button>
-    </form>
-    @if (Model.Result is { } result)
+<div class="page">
+    <div class="page-head"><h1>Admin</h1></div>
+    @if (!Model.Allowed)
     {
-        <p id="result" class="@(Model.ResultIsError ? "error" : "ok")">@result</p>
+        <p class="notice error" id="denied" role="alert">@Model.Denied</p>
     }
-}
+    else
+    {
+        <section class="panel" aria-labelledby="refresh-title">
+            <h2 id="refresh-title">Refresh prices</h2>
+            <p>Moves every listing's simulated price by up to @PriceRefreshService.MaxChangePercent% and records today's prices in the history. Sale tags and the dashboard update from the new prices. On the full catalog this can take a while.</p>
+            <p id="last" class="muted">
+                @if (Model.Last is { } last) { <text>Last refresh: @last.RefreshedAt.ToString("MMM d, yyyy 'at' HH:mm 'UTC'") (@last.ListingsUpdated.ToString("N0") listings).</text> }
+                else { <text>Prices have never been refreshed.</text> }
+            </p>
+            <form method="post" asp-page-handler="Refresh">
+                <button type="submit" id="refresh" class="btn">Refresh prices now</button>
+            </form>
+            @if (Model.Result is { } result)
+            {
+                <p id="result" class="notice @(Model.ResultIsError ? "error" : "ok")" role="status">@result</p>
+            }
+        </section>
+    }
+</div>

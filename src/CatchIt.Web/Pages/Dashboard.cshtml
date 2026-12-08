@@ -4,56 +4,105 @@
 @{
     ViewData["Title"] = "Dashboard";
     var v = Model.View;
+    var withTarget = v.BelowTarget.Count + v.NotYetAtTarget.Count;
 }
-<h1>Dashboard</h1>
-@if (v.BelowTarget.Count == 0 && v.NotYetAtTarget.Count == 0)
-{
-    <p id="empty">No watched products have a target price yet. Set one on your <a href="/Watchlist">watchlist</a>.</p>
-}
-
 @functions {
     static string Link(DashboardEntry e) => e.Item.ListingId is { } id ? "/Product?id=" + id : "";
-}
 
-@if (v.BelowTarget.Count > 0)
-{
-    <h2>Reached your target</h2>
-    <table id="below">
-        <thead><tr><th>Product</th><th>Price</th><th>Target</th><th>Under target</th><th>Vs 90-day average</th></tr></thead>
-        <tbody>
-        @foreach (var e in v.BelowTarget)
-        {
-            <tr>
-                <td>@if (Link(e) != "") { <a href="@Link(e)">@e.Item.ProductName</a> } else { @e.Item.ProductName }</td>
-                <td>@Format.Money(e.Item.CurrentPrice)</td>
-                <td>@Format.Money(e.Item.TargetPrice)</td>
-                <td>@Format.Percent(e.GapToTargetFraction)</td>
-                <td>@Format.Percent(e.VersusAverageFraction)</td>
-            </tr>
-        }
-        </tbody>
-    </table>
+    // Price against its own 90-day average: an arrow and a colour, so "down" reads as good at a glance.
+    static Microsoft.AspNetCore.Html.IHtmlContent VsAverage(DashboardEntry e) => e.VersusAverageFraction switch
+    {
+        null => new Microsoft.AspNetCore.Html.HtmlString("<span class=\"muted\">Not enough history</span>"),
+        < -0.005 and var f => new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"down\">▼ {Math.Abs(f):0%} under</span>"),
+        > 0.005 and var f => new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"up\">▲ {f:0%} over</span>"),
+        _ => new Microsoft.AspNetCore.Html.HtmlString("<span class=\"muted\">Level</span>"),
+    };
 }
-@if (v.NotYetAtTarget.Count > 0)
-{
-    <h2>Not there yet</h2>
-    <table id="waiting">
-        <thead><tr><th>Product</th><th>Price</th><th>Target</th><th>Above target</th><th>Vs 90-day average</th></tr></thead>
-        <tbody>
-        @foreach (var e in v.NotYetAtTarget)
-        {
-            <tr>
-                <td>@if (Link(e) != "") { <a href="@Link(e)">@e.Item.ProductName</a> } else { @e.Item.ProductName }</td>
-                <td>@Format.Money(e.Item.CurrentPrice)</td>
-                <td>@Format.Money(e.Item.TargetPrice)</td>
-                <td>@Format.Percent(e.GapToTargetFraction)</td>
-                <td>@Format.Percent(e.VersusAverageFraction)</td>
-            </tr>
-        }
-        </tbody>
-    </table>
-}
-@if (v.WithoutTarget > 0)
-{
-    <p id="no-target">@v.WithoutTarget watched @(v.WithoutTarget == 1 ? "product has" : "products have") no target price. <a href="/Watchlist">Set one</a>.</p>
-}
+<div class="page">
+    <div class="page-head">
+        <div>
+            <h1>Dashboard</h1>
+            @if (withTarget > 0)
+            {
+                <p class="summary"><strong>@v.BelowTarget.Count of @withTarget</strong> watched @(withTarget == 1 ? "product has" : "products have") reached your target price.</p>
+            }
+        </div>
+        <a class="btn btn-quiet" href="/Watchlist">Edit watchlist</a>
+    </div>
+
+    @if (withTarget == 0)
+    {
+        <div id="empty" class="empty-note">
+            <p><strong>No target prices yet.</strong></p>
+            <p class="flush">The dashboard compares each watched product with the price you want to pay. Set a target on your <a href="/Watchlist">watchlist</a> or on any product page.</p>
+        </div>
+    }
+
+    @if (v.BelowTarget.Count > 0)
+    {
+        <section class="section" aria-labelledby="below-title">
+            <div class="section-head">
+                <h2 id="below-title">Reached your target</h2>
+                <p>Lowest price across all marketplaces.</p>
+            </div>
+            <div class="table-wrap">
+                <table id="below" class="data stackable">
+                    <thead><tr><th>Product</th><th class="num">Target</th><th class="num">Under target</th><th class="num">Vs 90-day average</th><th class="num">Price now</th></tr></thead>
+                    <tbody>
+                    @foreach (var e in v.BelowTarget)
+                    {
+                        <tr>
+                            <td class="product">
+                                @if (Link(e) != "") { <a href="@Link(e)">@e.Item.ProductName</a> } else { <strong>@e.Item.ProductName</strong> }
+                                <span class="tag">Target reached</span>
+                                <span class="sub">@e.Item.BrandName@if (e.Item.MarketplaceName != null) { <text> · at @e.Item.MarketplaceName</text> }</span>
+                            </td>
+                            <td class="num" data-label="Target">@Format.Money(e.Item.TargetPrice)</td>
+                            <td class="num" data-label="Under target"><span class="down">@(e.GapToTarget is { } g ? Format.Money(-g) : "n/a")</span></td>
+                            <td class="num">@VsAverage(e)</td>
+                            <td class="price">@Format.Money(e.Item.CurrentPrice)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (v.NotYetAtTarget.Count > 0)
+    {
+        <section class="section" aria-labelledby="waiting-title">
+            <div class="section-head">
+                <h2 id="waiting-title">Not there yet</h2>
+                <p>Closest to its target first.</p>
+            </div>
+            <div class="table-wrap">
+                <table id="waiting" class="data stackable">
+                    <thead><tr><th>Product</th><th class="num">Target</th><th class="num">Still to drop</th><th class="num">Vs 90-day average</th><th class="num">Price now</th></tr></thead>
+                    <tbody>
+                    @foreach (var e in v.NotYetAtTarget)
+                    {
+                        <tr>
+                            <td class="product">
+                                @if (Link(e) != "") { <a href="@Link(e)">@e.Item.ProductName</a> } else { <strong>@e.Item.ProductName</strong> }
+                                <span class="sub">@e.Item.BrandName@if (e.Item.MarketplaceName != null) { <text> · at @e.Item.MarketplaceName</text> }</span>
+                            </td>
+                            <td class="num" data-label="Target">@Format.Money(e.Item.TargetPrice)</td>
+                            <td class="num" data-label="Still to drop">
+                                @(e.GapToTarget is { } g ? Format.Money(g) : "n/a") <span class="muted">(@Format.Percent(e.GapToTargetFraction))</span>
+                            </td>
+                            <td class="num">@VsAverage(e)</td>
+                            <td class="price">@Format.Money(e.Item.CurrentPrice)</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (v.WithoutTarget > 0)
+    {
+        <p id="no-target" class="muted footnote">@v.WithoutTarget more watched @(v.WithoutTarget == 1 ? "product has" : "products have") no target price. <a href="/Watchlist">Set one</a>.</p>
+    }
+</div>
