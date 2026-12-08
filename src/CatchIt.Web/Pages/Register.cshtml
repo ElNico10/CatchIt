@@ -1,17 +1,44 @@
 @page
+@using CatchIt.Core.Auth
 @model CatchIt.Web.Pages.RegisterModel
 @{
-    ViewData["Title"] = "Register";
+    ViewData["Title"] = "Create an account";
 }
-<h1>Create an account</h1>
-<form method="post">
-    <p><label for="name">Name (optional)</label><br /><input id="name" name="Name" value="@Model.Name" /></p>
-    <p><label for="email">Email</label><br /><input id="email" name="Email" type="email" value="@Model.Email" /></p>
-    <p><label for="password">Password</label><br /><input id="password" name="Password" type="password" /></p>
-    <button type="submit" id="submit">Register</button>
-    @if (Model.Error is { } error)
-    {
-        <p class="error" id="error" role="alert">@error</p>
-    }
-</form>
-<p><a href="/Login">Already have an account? Log in</a></p>
+<div class="auth">
+    <div>
+        <h1>Create an account</h1>
+        <form method="post">
+            <div class="field">
+                <label for="name">Name <span class="muted">(optional)</span></label>
+                <input id="name" name="Name" class="input" autocomplete="name" value="@Model.Name" />
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="Email" type="email" class="input" autocomplete="email" value="@Model.Email" />
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="Password" type="password" class="input" autocomplete="new-password" aria-describedby="password-hint" />
+                <p class="hint" id="password-hint">At least 8 characters, with a letter and a number.</p>
+            </div>
+            @if (Model.Error is { } error)
+            {
+                <p class="notice error" id="error" role="alert">@error</p>
+            }
+            <button type="submit" id="submit" class="btn">Create account</button>
+        </form>
+        <div class="links">
+            <span>Already have one? <a href="/Login">Log in</a></span>
+        </div>
+    </div>
+    <div class="aside">
+        <h2>What an account adds</h2>
+        <ul>
+            <li>A watchlist of products, priced at their cheapest marketplace.</li>
+            <li>Target prices, and a dashboard of the ones that have been reached.</li>
+            <li>Your name and email, changeable any time on your profile.</li>
+        </ul>
+        <p>You will get a 6-digit confirmation code. There is no mail server in this demo, so the code is shown on the next page. You can use the site before confirming.</p>
+        <p class="small muted">Passwords are stored only as BCrypt hashes.</p>
+    </div>
+</div>

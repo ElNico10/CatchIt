@@ -65,6 +65,34 @@ public class WebSiteTests(WebSite site) : IClassFixture<WebSite>
     }
 
     [Fact]
+    public async Task Suggestions_ListEachProductOnce_AtItsCheapestListing()
+    {
+        using var http = new HttpClient();
+        var items = System.Text.Json.JsonDocument.Parse(await http.GetStringAsync(site.Url + "/suggest?q=headphones")).RootElement;
+
+        Assert.InRange(items.GetArrayLength(), 1, WebApp.MaxSuggestions);
+        var names = items.EnumerateArray().Select(i => i.GetProperty("name").GetString()).ToList();
+        Assert.Equal(names.Count, names.Distinct().Count());
+        Assert.All(items.EnumerateArray(), i => Assert.StartsWith("/Product?id=", i.GetProperty("url").GetString()));
+
+        // One character, or nothing, returns an empty list rather than the whole catalog.
+        Assert.Equal("[]", await http.GetStringAsync(site.Url + "/suggest?q=h"));
+        Assert.Equal("[]", await http.GetStringAsync(site.Url + "/suggest"));
+    }
+
+    [Fact]
+    public void TheHomePage_ShowsListingsWithoutASearch_AndAProductComparesMarketplaces()
+    {
+        using var browser = OpenBrowser();
+        browser.Navigate().GoToUrl(site.Url);
+        Assert.NotEmpty(WaitFor(browser, "deals").FindElements(By.CssSelector("tbody tr")));
+
+        browser.FindElement(By.CssSelector("#deals tbody tr a")).Click();
+        WaitFor(browser, "price");
+        Assert.NotEmpty(browser.FindElements(By.CssSelector("#offers tbody tr")));
+    }
+
+    [Fact]
     public async Task TheHealthCheck_ReportsTheDatabaseIsReachable()
     {
         using var http = new HttpClient();

@@ -69,11 +69,42 @@ public static class WebApp
         app.UseForwardedHeaders();
         // Tells browsers to use HTTPS only for the next year; it is sent only on HTTPS requests, never on plain HTTP.
         if (!app.Environment.IsDevelopment()) app.UseHsts();
+        app.UseStaticFiles();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapRazorPages();
         app.MapGet("/health", Health);
+        app.MapGet("/suggest", Suggest);
         return app;
+    }
+
+    /// <summary>The most suggestions <c>/suggest</c> returns.</summary>
+    public const int MaxSuggestions = 6;
+
+    /// <summary>
+    /// <c>GET /suggest?q=</c>: the as-you-type list under the search box (the web version of the desktop's live
+    /// search). Returns up to six products, each at its cheapest listing, as JSON. Fewer than two characters, or more
+    /// than 100, returns an empty list instead of browsing the whole catalog.
+    /// </summary>
+    private static IResult Suggest(string? q, ListingSearchService search)
+    {
+        var text = q?.Trim() ?? "";
+        if (text.Length < 2 || text.Length > 100)
+            return Results.Json(Array.Empty<object>());
+
+        // Listings come cheapest first, so the first listing seen for a product is its cheapest.
+        var products = search.QuickSearch(text, limit: 60).Hits
+            .DistinctBy(h => h.ProductId)
+            .Take(MaxSuggestions)
+            .Select(h => new
+            {
+                url = "/Product?id=" + h.ListingId,
+                name = h.ProductName,
+                brand = h.BrandName,
+                market = h.MarketplaceName,
+                price = Format.Money(h.CurrentPrice),
+            });
+        return Results.Json(products);
     }
 
     /// <summary>

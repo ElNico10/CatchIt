@@ -3,16 +3,34 @@
 @{
     ViewData["Title"] = "Log in";
 }
-<h1>Log in</h1>
-<form method="post">
-    <p><label for="email">Email</label><br /><input id="email" name="Email" type="email" value="@Model.Email" /></p>
-    <p><label for="password">Password</label><br /><input id="password" name="Password" type="password" /></p>
-    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
-    <button type="submit" id="submit">Log in</button>
-    @if (Model.Error is { } error)
-    {
-        <p class="error" id="error" role="alert">@error</p>
-    }
-</form>
-<p><a id="forgot-link" href="/ForgotPassword">Forgot your password?</a> <a href="/Register">Create an account</a></p>
-<p><a href="/">Continue as guest</a></p>
+<div class="auth">
+    <div>
+        <h1>Log in</h1>
+        <form method="post">
+            <div class="field">
+                <label for="email">Email</label>
+                <input id="email" name="Email" type="email" class="input" autocomplete="email" value="@Model.Email" />
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="Password" type="password" class="input" autocomplete="current-password" />
+            </div>
+            <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+            @if (Model.Error is { } error)
+            {
+                <p class="notice error" id="error" role="alert">@error</p>
+            }
+            <button type="submit" id="submit" class="btn">Log in</button>
+        </form>
+        <div class="links">
+            <a id="forgot-link" href="/ForgotPassword">Forgot your password?</a>
+            <span>New here? <a href="/Register">Create an account</a></span>
+        </div>
+    </div>
+    <div class="aside">
+        <h2>You do not need an account to search</h2>
+        <p>Prices, price history, sale tags and alternatives all work as a guest. <a href="/">Continue without logging in</a>.</p>
+        <p>An account adds a watchlist, target prices, and a dashboard of what has reached your target.</p>
+        <p class="demo">Trying it out? Use the demo account: <code>demo@catchit.test</code> with password <code>Demo1234!</code></p>
+    </div>
+</div>

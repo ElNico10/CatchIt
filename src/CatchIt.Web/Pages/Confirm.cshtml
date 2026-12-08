@@ -3,33 +3,48 @@
 @{
     ViewData["Title"] = "Confirm your account";
 }
-<h1>Confirm your account</h1>
-@if (Model.IsConfirmed)
-{
-    <p class="ok" id="confirmed">Your account is confirmed.</p>
-    <p><a href="/">Back to search</a></p>
-}
-else
-{
-    <p>There is no real email server, so the email appears below instead of in your inbox.</p>
-    @if (Model.Email is { } mail)
-    {
-        <div class="email" id="email-box">
-            To: @mail.Email<br />
-            Subject: Confirm your CatchIt account<br />
-            Your confirmation code is: <code id="code">@mail.Code</code>
-        </div>
-    }
-    <form method="post" asp-page-handler="Confirm">
-        <label for="codebox">Confirmation code</label>
-        <input id="codebox" name="Code" autocomplete="off" />
-        <button type="submit" id="confirm">Confirm</button>
-    </form>
-    <form method="post" asp-page-handler="Send">
-        <button type="submit" id="send">Send me a new code</button>
-    </form>
-    @if (Model.Error is { } error)
-    {
-        <p class="error" id="error" role="alert">@error</p>
-    }
-}
+<div class="auth">
+    <div>
+        <h1>Confirm your account</h1>
+        @if (Model.IsConfirmed)
+        {
+            <p class="notice ok" id="confirmed" role="status">Your account is confirmed.</p>
+            <p><a class="btn" href="/">Back to search</a></p>
+        }
+        else
+        {
+            @if (Model.Email is { } mail)
+            {
+                <div class="mail" id="email-box" aria-label="Simulated email">
+                    <div class="mail-head">
+                        <span><b>To</b>@mail.Email</span>
+                        <span><b>Subject</b>Confirm your CatchIt account</span>
+                    </div>
+                    <div class="mail-body">
+                        Your confirmation code is:<br />
+                        <code id="code">@mail.Code</code>
+                        <p class="mail-flag">Simulated email: nothing was sent. The code works for 15 minutes.</p>
+                    </div>
+                </div>
+            }
+            <form method="post" asp-page-handler="Confirm">
+                <div class="field">
+                    <label for="codebox">Confirmation code</label>
+                    <input id="codebox" name="Code" class="input input-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+                </div>
+                @if (Model.Error is { } error)
+                {
+                    <p class="notice error" id="error" role="alert">@error</p>
+                }
+                <button type="submit" id="confirm" class="btn">Confirm</button>
+            </form>
+            <form method="post" asp-page-handler="Send" class="links">
+                <button type="submit" id="send" class="btn-link">Send me a new code</button>
+            </form>
+        }
+    </div>
+    <div class="aside">
+        <h2>Why confirm?</h2>
+        <p>Confirming proves the email address is yours, which is what lets you reset your password later. Until then everything works as normal, with a reminder at the top of each page.</p>
+    </div>
+</div>
