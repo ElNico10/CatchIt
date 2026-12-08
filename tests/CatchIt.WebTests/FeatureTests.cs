@@ -28,6 +28,8 @@ public class FeatureTests(WebSite site) : IClassFixture<WebSite>
         {
             try { return d.FindElements(By.Id(id)).FirstOrDefault()?.Text == text; }
             catch (StaleElementReferenceException) { return false; } // the page was replaced while reading it; try again
+            // Chrome reports the same race this way when the node goes between finding and reading it. A real failure still times out.
+            catch (UnknownErrorException e) when (e.Message.Contains("does not belong to the document")) { return false; }
         });
 
     private static bool Exists(IWebDriver browser, string id) => browser.FindElements(By.Id(id)).Count > 0;
