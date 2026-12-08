@@ -5,6 +5,7 @@ using CatchIt.Core.Pricing;
 using CatchIt.Core.Search;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 
 namespace CatchIt.Web;
 
@@ -41,18 +42,33 @@ public static class WebApp
         builder.Services.AddScoped<DashboardService>();
         builder.Services.AddScoped<PriceRefreshService>();
 
+        // Render (and most hosts) end HTTPS at their proxy and talk plain HTTP to the app. Trusting X-Forwarded-Proto
+        // makes the app see the original https request, so the cookie above is marked Secure there.
+        // shortcut: any proxy is trusted because the host's proxy addresses are not fixed; fine while the app is only reachable through it.
+        builder.Services.Configure<ForwardedHeadersOptions>(o =>
+        {
+            o.ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedFor;
+            o.KnownIPNetworks.Clear();
+            o.KnownProxies.Clear();
+        });
+
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(o =>
             {
                 o.LoginPath = "/Login";
                 o.Cookie.HttpOnly = true;
                 o.Cookie.SameSite = SameSiteMode.Lax;
+                // Secure whenever the request was HTTPS (issue #25). Plain http://localhost still works for development.
+                o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
                 // shortcut: the admin flag is copied into the cookie at login, so a demotion only takes effect at the next login.
             });
         // The explicit part lets a test project host this app: the pages live here, not in the entry assembly.
         builder.Services.AddRazorPages().AddApplicationPart(typeof(WebApp).Assembly);
 
         var app = builder.Build();
+        app.UseForwardedHeaders();
+        // Tells browsers to use HTTPS only for the next year; it is sent only on HTTPS requests, never on plain HTTP.
+        if (!app.Environment.IsDevelopment()) app.UseHsts();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapRazorPages();
