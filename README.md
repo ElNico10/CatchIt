@@ -155,6 +155,7 @@ src/CatchIt.Web        The web app (Razor Pages)
 tests/CatchIt.Tests    xUnit tests
 tests/CatchIt.WebTests Selenium tests against the running web app
 scripts/smoke-test.sh  Post-deploy checks
+scripts/load-test.sh   20 concurrent users and page-load times
 docs/DEPLOYMENT.md     How the web app is deployed
 github-issues/         The user stories, one file each
 ```
