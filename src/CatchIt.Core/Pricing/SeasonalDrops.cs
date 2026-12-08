@@ -37,6 +37,27 @@ public static class SaleEvents
         }
         return null;
     }
+
+    /// <summary>
+    /// The runs of consecutive days inside a named sale period between two dates, for shading a price chart.
+    /// A period that starts before <paramref name="first"/> or ends after <paramref name="last"/> is cut to fit.
+    /// </summary>
+    /// <param name="first">The first day of the chart.</param>
+    /// <param name="last">The last day of the chart.</param>
+    public static IEnumerable<(DateOnly From, DateOnly To, string Name)> Bands(DateOnly first, DateOnly last)
+    {
+        DateOnly start = first;
+        string? current = null;
+        for (var d = first; d <= last; d = d.AddDays(1))
+        {
+            var name = NameFor(d);
+            if (name == current) continue;
+            if (current != null) yield return (start, d.AddDays(-1), current);
+            start = d;
+            current = name;
+        }
+        if (current != null) yield return (start, last, current);
+    }
 }
 
 /// <summary>A price that was clearly lower at this time last year (see <see cref="SeasonalDrops.Find"/>).</summary>

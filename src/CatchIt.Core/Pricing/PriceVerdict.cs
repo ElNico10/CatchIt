@@ -1,6 +1,6 @@
-using CatchIt.Core.Pricing;
+using System.Globalization;
 
-namespace CatchIt.Web;
+namespace CatchIt.Core.Pricing;
 
 /// <summary>How the current price compares with the product's own history.</summary>
 public enum VerdictKind
@@ -15,7 +15,7 @@ public enum VerdictKind
     High,
 }
 
-/// <summary>A one-line answer to "is this a good price?", shown on the product page.</summary>
+/// <summary>A one-line answer to "is this a good price?", shown on the product screens of both apps.</summary>
 /// <param name="Kind">Which case applies; the page colours the line by it.</param>
 /// <param name="Headline">The short answer, such as "On sale".</param>
 /// <param name="Detail">The numbers behind it, such as "14% under its 90-day average of $129.99".</param>
@@ -37,12 +37,12 @@ public record PriceVerdict(VerdictKind Kind, string Headline, string Detail)
             return null;
 
         var gap = (price - avg) / avg;
-        var vsAverage = $"{Math.Abs(gap):0%} {(gap < 0 ? "under" : "over")} its 90-day average of {Format.Money(avg)}";
+        var vsAverage = $"{Math.Abs(gap):0%} {(gap < 0 ? "under" : "over")} its 90-day average of {Money(avg)}";
 
         // The lowest-ever check comes first: it is the strongest reason to buy now, and a sale price usually is one.
         if (lowestEver is { } low && price <= low * (1 + NearLowest))
             return new(VerdictKind.Lowest, "At its lowest recorded price",
-                price <= low ? $"Nothing in its history was cheaper. {Cap(vsAverage)}." : $"Within 2% of the lowest ever ({Format.Money(low)}). {Cap(vsAverage)}.");
+                price <= low ? $"Nothing in its history was cheaper. {Cap(vsAverage)}." : $"Within 2% of the lowest ever ({Money(low)}). {Cap(vsAverage)}.");
 
         if (SaleCheck.IsOnSale(price, avg))
             return new(VerdictKind.Sale, "On sale", Cap(vsAverage) + ".");
@@ -51,8 +51,10 @@ public record PriceVerdict(VerdictKind Kind, string Headline, string Detail)
             return new(VerdictKind.High, "Above its usual price", Cap(vsAverage) + ". It has been cheaper recently.");
 
         return new(VerdictKind.Typical, "A typical price",
-            Math.Abs(gap) < 0.005 ? $"Level with its 90-day average of {Format.Money(avg)}." : Cap(vsAverage) + ".");
+            Math.Abs(gap) < 0.005 ? $"Level with its 90-day average of {Money(avg)}." : Cap(vsAverage) + ".");
     }
+
+    private static string Money(double price) => "$" + price.ToString("N2", CultureInfo.InvariantCulture);
 
     private static string Cap(string s) => char.ToUpperInvariant(s[0]) + s[1..];
 }

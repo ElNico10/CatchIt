@@ -18,6 +18,7 @@ public partial class ConfirmForm : Form
     {
         _confirmation = confirmation;
         InitializeComponent();
+        Theme.Apply(this);
         lblInfo.Text = $"Enter the 6-digit code we sent to {email}.";
     }
 

@@ -32,6 +32,7 @@ public partial class SearchForm : Form
         long ListingId, string Product, string Brand, string Quality, string Marketplace, string SellerRating, string Price, string Deal);
 
     private readonly LiveSearchController<ListingSearchPage> _controller;
+    private readonly ListingSearchService _search;
     private readonly ProductDetailService _details;
     private readonly WatchlistService _watchlist;
 
@@ -49,11 +50,14 @@ public partial class SearchForm : Form
     /// <param name="search">The service that finds the listings.</param>
     /// <param name="details">Supplies the detail window opened by double-clicking a listing.</param>
     /// <param name="watchlist">Passed on to the detail window for its watchlist button.</param>
-    public SearchForm(ListingSearchService search, ProductDetailService details, WatchlistService watchlist)
+    /// <param name="query">Text typed into the home window's search box, searched straight away; empty to browse the catalog.</param>
+    public SearchForm(ListingSearchService search, ProductDetailService details, WatchlistService watchlist, string query = "")
     {
+        _search = search;
         _details = details;
         _watchlist = watchlist;
         InitializeComponent();
+        Theme.Apply(this);
         lblDisclaimer.Text = Disclaimer.SimulatedData;
 
         // Created after the controls exist, on this (the UI) thread, so the controller delivers its
@@ -68,11 +72,17 @@ public partial class SearchForm : Form
         cmbRating.SelectedIndex = 0;
         _settingFilters = false;
 
-        lblStatus.ForeColor = SystemColors.GrayText;
+        lblStatus.ForeColor = Theme.Muted;
         lblStatus.Text = "Loading the catalog...";
 
+        // Start on the home window's search, without the quick search that typing it would also start.
+        txtSearch.TextChanged -= txtSearch_TextChanged;
+        txtSearch.Text = query.Trim();
+        txtSearch.TextChanged += txtSearch_TextChanged;
+        _lastWasFullSearch = txtSearch.Text.Length > 0;
+
         // With nothing typed the screen browses the whole catalog, so start by listing it.
-        Shown += (_, _) => _controller.Submit(string.Empty);
+        Shown += (_, _) => _controller.Submit(txtSearch.Text);
     }
 
     // ---- What the user does ----
@@ -105,7 +115,7 @@ public partial class SearchForm : Form
     {
         if (e.RowIndex < 0 || dgvResults.Rows[e.RowIndex].DataBoundItem is not ResultRow row) return;
 
-        using var window = new ProductDetailForm(_details, _watchlist, row.ListingId);
+        using var window = new ProductDetailForm(_details, _search, _watchlist, row.ListingId);
         window.ShowDialog(this);
     }
 
@@ -146,7 +156,7 @@ public partial class SearchForm : Form
         var page = result.Page;
         dgvResults.DataSource = page.Hits.Select(ToRow).ToList();
         dgvResults.ClearSelection(); // so no row looks chosen until the user picks one
-        lblStatus.ForeColor = SystemColors.ControlText;
+        lblStatus.ForeColor = Theme.Ink;
 
         // Text with no searchable words (empty, spaces or punctuation) means the whole catalog is being browsed.
         lblStatus.Text = StatusFor(page, browsing: SearchQuery.Build(result.Text) == null);
@@ -154,7 +164,7 @@ public partial class SearchForm : Form
 
     private void OnSearchFailed(object? sender, Exception error)
     {
-        lblStatus.ForeColor = Color.Firebrick;
+        lblStatus.ForeColor = Theme.Up;
         lblStatus.Text = $"The search could not be completed: {error.Message}";
     }
 
@@ -206,5 +216,5 @@ public partial class SearchForm : Form
         hit.SellerRating.ToString("0.0", Invariant),
         // A listing with no price says so, rather than showing a misleading number (story #6).
         hit.CurrentPrice is { } price ? Display.Money(price) : "Price unavailable",
-        hit.OnSale ? "On Sale" : "");
+        hit.OnSale ? Theme.OnSaleText : "");
 }

@@ -23,6 +23,7 @@ public partial class ProfileForm : Form
         _profile = profile;
         _users = users;
         InitializeComponent();
+        Theme.Apply(this);
 
         var user = session.CurrentUser!;
         txtName.Text = user.Name;
@@ -38,12 +39,12 @@ public partial class ProfileForm : Form
         var result = _profile.UpdateProfile(txtName.Text, txtEmail.Text);
         if (!result.Success)
         {
-            lblStatus.ForeColor = Color.Firebrick;
+            lblStatus.ForeColor = Theme.Up;
             lblStatus.Text = result.Error;
             return;
         }
 
-        lblStatus.ForeColor = Color.ForestGreen;
+        lblStatus.ForeColor = Theme.Down;
         lblStatus.Text = ProfileService.SuccessMessage;
 
         // Show the saved (trimmed) values so the user sees exactly what was stored.
@@ -68,14 +69,14 @@ public partial class ProfileForm : Form
 
         if (!result.Success)
         {
-            lblPasswordStatus.ForeColor = Color.Firebrick;
+            lblPasswordStatus.ForeColor = Theme.Up;
             lblPasswordStatus.Text = result.Error;
             return;
         }
 
         txtNew.Clear();
         txtConfirmPassword.Clear();
-        lblPasswordStatus.ForeColor = Color.ForestGreen;
+        lblPasswordStatus.ForeColor = Theme.Down;
         lblPasswordStatus.Text = UserService.PasswordChangedMessage;
     }
 }

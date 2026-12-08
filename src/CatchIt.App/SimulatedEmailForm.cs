@@ -24,6 +24,7 @@ public partial class SimulatedEmailForm : Form
     {
         _code = code;
         InitializeComponent();
+        Theme.Apply(this);
         lblMeta.Text = $"To: {email}\nSubject: {subject}";
         lblIntro.Text = intro;
         txtCode.Text = code;

@@ -42,7 +42,7 @@ public static class ChartSvg
         svg.Append($"<svg id=\"chart\" class=\"chart\" viewBox=\"0 0 {W} {H}\" role=\"img\" aria-label=\"Price history from {Format.Date(firstDate)} to {Format.Date(lastDate)}, between {Format.Money(points.Min(p => p.Price))} and {Format.Money(points.Max(p => p.Price))}\" data-points=\"{WebUtility.HtmlEncode(data)}\">");
 
         // Named sale periods (Black Friday and so on) as shaded bands behind everything else.
-        foreach (var (from, to, name) in SaleBands(firstDate, lastDate))
+        foreach (var (from, to, name) in SaleEvents.Bands(firstDate, lastDate))
         {
             var x1 = X(from);
             var x2 = Math.Min(PlotRight, X(to.AddDays(1)));
@@ -101,24 +101,6 @@ public static class ChartSvg
         var anchor = x > PlotRight - 70 ? "end" : x < Left + 70 ? "start" : "middle";
         var ty = above ? Math.Max(Top + 10, y - 9) : Math.Min(PlotBottom - 6, y + 17);
         svg.Append($"<text class=\"chart-note\" x=\"{N(x)}\" y=\"{N(ty)}\" text-anchor=\"{anchor}\">{label}</text>");
-    }
-
-    /// <summary>The runs of consecutive days inside a named sale period, clipped to the chart's dates.</summary>
-    public static IEnumerable<(DateOnly From, DateOnly To, string Name)> SaleBands(DateOnly first, DateOnly last)
-    {
-        DateOnly? start = null;
-        string? current = null;
-        for (var d = first; d <= last; d = d.AddDays(1))
-        {
-            var name = SaleEvents.NameFor(d);
-            if (name != current)
-            {
-                if (current != null) yield return (start!.Value, d.AddDays(-1), current);
-                start = d;
-                current = name;
-            }
-        }
-        if (current != null) yield return (start!.Value, last, current);
     }
 
     /// <summary>The first day of each month inside the range, thinned to at most seven labels.</summary>

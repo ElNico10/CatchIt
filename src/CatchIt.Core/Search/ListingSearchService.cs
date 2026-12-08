@@ -324,6 +324,35 @@ public class ListingSearchService
         return new ListingSearchPage(hits, more ? null : hits.Count, null, false, true, catalogHasProducts);
     }
 
+    /// <summary>
+    /// Every listing of one product, which is its price at each marketplace, cheapest first and with the On Sale flag.
+    /// Used by the product screens' "compare marketplaces" table (user story #6).
+    /// </summary>
+    /// <param name="productId">The product.</param>
+    /// <returns>The listings, or an empty list for an unknown product.</returns>
+    public IReadOnlyList<ListingHit> ListingsForProduct(long productId)
+    {
+        using var conn = _db.Open();
+        using var cmd = conn.CreateCommand();
+        // The UNIQUE (ProductId, MarketplaceId) index makes this a direct lookup.
+        cmd.CommandText = $"""
+            SELECT {Columns}
+            FROM Listings l
+            JOIN Products p ON p.Id = l.ProductId
+            JOIN Brands b ON b.Id = p.BrandId
+            JOIN Marketplaces m ON m.Id = l.MarketplaceId
+            WHERE l.ProductId = $p
+            {Order}
+            """;
+        cmd.Parameters.AddWithValue("$p", productId);
+
+        var hits = new List<ListingHit>();
+        using (var reader = cmd.ExecuteReader())
+            while (reader.Read()) hits.Add(ReadHit(reader));
+        MarkOnSale(conn, hits);
+        return hits;
+    }
+
     /// <summary>Reads priced listings in price order, or unpriced ones in id order, passing the filters.</summary>
     private static List<ListingHit> ReadBrowse(SqliteConnection conn, ListingFilters filters, bool priced, int take)
     {

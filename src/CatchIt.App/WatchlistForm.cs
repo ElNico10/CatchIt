@@ -16,6 +16,7 @@ public partial class WatchlistForm : Form
 {
     private readonly WatchlistService _watchlist;
     private readonly ProductDetailService _details;
+    private readonly ListingSearchService _search;
 
     /// <summary>One grid row: the displayed text for a watched product, plus the ids the buttons need.</summary>
     private sealed record WatchRow(
@@ -25,11 +26,14 @@ public partial class WatchlistForm : Form
     /// <summary>Creates the watchlist screen.</summary>
     /// <param name="watchlist">Supplies and changes the user's watchlist.</param>
     /// <param name="details">Supplies the detail window opened by double-clicking a product.</param>
-    public WatchlistForm(WatchlistService watchlist, ProductDetailService details)
+    /// <param name="search">Passed on to the detail window for its marketplace comparison.</param>
+    public WatchlistForm(WatchlistService watchlist, ProductDetailService details, ListingSearchService search)
     {
         _watchlist = watchlist;
         _details = details;
+        _search = search;
         InitializeComponent();
+        Theme.Apply(this);
         lblDisclaimer.Text = Disclaimer.SimulatedData;
         LoadList();
     }
@@ -46,7 +50,7 @@ public partial class WatchlistForm : Form
             w.CurrentPrice is { } p ? Display.Money(p) : "No price",
             w.MarketplaceName ?? "",
             w.TargetPrice is { } t ? Display.Money(t) : "",
-            w.IsBelowTarget ? "Below target" : "",
+            w.IsBelowTarget ? Theme.TargetReachedText : "",
             w.TargetPrice)).ToList();
 
         dgvWatch.DataSource = rows;
@@ -67,7 +71,7 @@ public partial class WatchlistForm : Form
 
     private void Say(WatchlistResult result)
     {
-        lblStatus.ForeColor = result.Success ? Color.ForestGreen : Color.Firebrick;
+        lblStatus.ForeColor = result.Success ? Theme.Down : Theme.Up;
         lblStatus.Text = result.Message;
     }
 
@@ -116,7 +120,7 @@ public partial class WatchlistForm : Form
             Say(new WatchlistResult(false, "This product has no price right now, so there is nothing to show"));
             return;
         }
-        using (var window = new ProductDetailForm(_details, _watchlist, listing))
+        using (var window = new ProductDetailForm(_details, _search, _watchlist, listing))
             window.ShowDialog(this);
         LoadList();
     }
