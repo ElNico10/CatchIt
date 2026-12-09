@@ -48,6 +48,20 @@ public class ListingSearchServiceTests : TempDatabaseTests
     }
 
     [Fact]
+    public void ListingsForProduct_ListsOnlyThatProduct_CheapestFirst_WithUnpricedLast()
+    {
+        var apex = AddProduct("Apex Wireless Headphones", "Apex", 3, "headphones", ("ShopMart", 180, 4.5), ("BargainBay", null, 3.0), ("MegaStore", 150, 4.0));
+        AddProduct("Apex Wireless Headphones Pro", "Apex", 3, "headphones", ("ShopMart", 90, 4.5));
+        var productId = _search.Search("apex").Hits.First(h => h.ListingId == apex[0]).ProductId;
+
+        var offers = _search.ListingsForProduct(productId);
+
+        Assert.Equal(new[] { "MegaStore", "ShopMart", "BargainBay" }, offers.Select(o => o.MarketplaceName));
+        Assert.All(offers, o => Assert.Equal(productId, o.ProductId));
+        Assert.Empty(_search.ListingsForProduct(999_999));
+    }
+
+    [Fact]
     public void Search_ASingleProductOnSeveralMarketplaces_ListsTheCheapestMarketplaceFirst()
     {
         AddProduct("Zenith Monitor", "Zenith", 3, "monitor", ("A", 420, 4), ("B", 380, 4), ("C", 399, 4));

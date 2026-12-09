@@ -19,6 +19,7 @@ public partial class RegisterForm : Form
     {
         _users = users;
         InitializeComponent();
+        Theme.Apply(this);
     }
 
     /// <summary>

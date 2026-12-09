@@ -15,6 +15,7 @@ namespace CatchIt.App;
 public partial class DashboardForm : Form
 {
     private readonly ProductDetailService _details;
+    private readonly ListingSearchService _search;
     private readonly WatchlistService _watchlist;
     private readonly DashboardService _dashboard;
 
@@ -25,12 +26,15 @@ public partial class DashboardForm : Form
     /// <param name="dashboard">Supplies the two lists.</param>
     /// <param name="details">Supplies the detail window opened by double-clicking a row.</param>
     /// <param name="watchlist">Passed on to the detail window for its watchlist button.</param>
-    public DashboardForm(DashboardService dashboard, ProductDetailService details, WatchlistService watchlist)
+    /// <param name="search">Passed on to the detail window for its marketplace comparison.</param>
+    public DashboardForm(DashboardService dashboard, ProductDetailService details, WatchlistService watchlist, ListingSearchService search)
     {
         _dashboard = dashboard;
         _details = details;
         _watchlist = watchlist;
+        _search = search;
         InitializeComponent();
+        Theme.Apply(this);
         lblDisclaimer.Text = Disclaimer.SimulatedData;
         Reload();
     }
@@ -101,7 +105,7 @@ public partial class DashboardForm : Form
         if (e.RowIndex < 0 || sender is not DataGridView grid || grid.Rows[e.RowIndex].DataBoundItem is not Row { ListingId: { } listing })
             return;
 
-        using (var window = new ProductDetailForm(_details, _watchlist, listing))
+        using (var window = new ProductDetailForm(_details, _search, _watchlist, listing))
             window.ShowDialog(this);
         Reload();
     }

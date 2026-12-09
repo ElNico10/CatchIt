@@ -21,6 +21,7 @@ public partial class ForgotPasswordForm : Form
     {
         _reset = reset;
         InitializeComponent();
+        Theme.Apply(this);
         txtEmail.Text = email.Trim();
         ShowStep2(false);
     }
@@ -42,13 +43,13 @@ public partial class ForgotPasswordForm : Form
         var result = _reset.RequestReset(txtEmail.Text);
         if (!result.Success)
         {
-            lblError.ForeColor = Color.Firebrick;
+            lblError.ForeColor = Theme.Up;
             lblError.Text = result.Error;
             ShowStep2(false);
             return;
         }
 
-        lblError.ForeColor = Color.SeaGreen;
+        lblError.ForeColor = Theme.Down;
         lblError.Text = PasswordResetService.CodeSentMessage;
         btnRequest.Text = "Send a new code";
         ShowStep2(true);
@@ -62,7 +63,7 @@ public partial class ForgotPasswordForm : Form
         var result = _reset.ResetPassword(txtEmail.Text, txtCode.Text, txtNewPassword.Text, txtConfirm.Text);
         if (!result.Success)
         {
-            lblError.ForeColor = Color.Firebrick;
+            lblError.ForeColor = Theme.Up;
             lblError.Text = result.Error;
             // Never leave rejected passwords sitting in the boxes.
             txtNewPassword.Clear();

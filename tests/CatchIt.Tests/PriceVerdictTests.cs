@@ -1,6 +1,6 @@
-using CatchIt.Web;
+using CatchIt.Core.Pricing;
 
-namespace CatchIt.WebTests;
+namespace CatchIt.Tests;
 
 /// <summary>The product page's "is this a good price?" line, and the sale-period bands on its chart.</summary>
 public class PriceVerdictTests
@@ -44,7 +44,7 @@ public class PriceVerdictTests
     public void SaleBands_AreClippedToTheChartAndNamed()
     {
         // Black Friday runs Nov 21 to Dec 3; the chart starts inside it and ends inside back to school next year.
-        var bands = ChartSvg.SaleBands(new DateOnly(2025, 12, 1), new DateOnly(2026, 8, 10)).ToList();
+        var bands = SaleEvents.Bands(new DateOnly(2025, 12, 1), new DateOnly(2026, 8, 10)).ToList();
 
         Assert.Equal((new DateOnly(2025, 12, 1), new DateOnly(2025, 12, 3), "Black Friday / Cyber Monday"), bands[0]);
         Assert.Equal((new DateOnly(2025, 12, 26), new DateOnly(2025, 12, 31), "post-Christmas clearance"), bands[1]);

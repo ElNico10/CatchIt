@@ -10,6 +10,9 @@ namespace CatchIt.App;
 /// </summary>
 static class Program
 {
+    /// <summary>The database file: the <c>CATCHIT_DB</c> environment variable when set, otherwise the default location.</summary>
+    private static string DbPath => Environment.GetEnvironmentVariable("CATCHIT_DB") is { Length: > 0 } path ? path : Database.DefaultPath;
+
     /// <summary>
     ///  The main entry point for the application.
     ///  Run with "--seed" to populate the database with simulated demo data and exit.
@@ -22,7 +25,9 @@ static class Program
     static void Main(string[] args)
     {
         // The database lives in the user's local app data folder, outside the repository.
-        var db = new Database(Database.DefaultPath);
+        // CATCHIT_DB points at another database file (the web app reads the same variable), for example a
+        // throwaway demo copy; without it the app uses the usual file in local app data.
+        var db = new Database(DbPath);
 
         // Seed mode: fill the database with demo data, report how long it took, and exit
         // without showing any of the normal windows.
@@ -33,7 +38,7 @@ static class Program
                 ? $"Within the {Seeder.TimeLimit.TotalMinutes:F0}-minute limit."
                 : $"WARNING: slower than the {Seeder.TimeLimit.TotalMinutes:F0}-minute limit.";
             MessageBox.Show(
-                $"Database seeded with simulated demo data in {seed.Elapsed.TotalSeconds:F1}s.\n{verdict}\n{Database.DefaultPath}",
+                $"Database seeded with simulated demo data in {seed.Elapsed.TotalSeconds:F1}s.\n{verdict}\n{DbPath}",
                 "CatchIt seed",
                 MessageBoxButtons.OK,
                 seed.WithinLimit ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
@@ -113,7 +118,7 @@ static class Program
                 $"Products added: {r.Import.ProductsAdded:N0} (duplicates skipped: {r.Import.ProductsSkipped:N0}, rows without title/brand/price: {r.RowsSkipped:N0})\n" +
                 $"Listings: {r.Import.ListingsAdded:N0}   History points: {r.Import.HistoryPointsAdded:N0}\n" +
                 $"Brand tiers derived: {r.BrandsTiered:N0}   Alternative links: {r.AlternativeLinks:N0}\n" +
-                $"Database: {new FileInfo(Database.DefaultPath).Length / 1_000_000:N0} MB",
+                $"Database: {new FileInfo(DbPath).Length / 1_000_000:N0} MB",
                 "CatchIt import");
         }
         catch (Exception ex)

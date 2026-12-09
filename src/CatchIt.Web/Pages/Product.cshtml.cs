@@ -93,10 +93,7 @@ public class ProductModel(ProductDetailService details, ListingSearchService sea
             Target = item?.TargetPrice;
         }
 
-        // shortcut: the offers come from a search for the product's name, capped at 500 listings, so a name shared by
-        // more than 500 listings could hide a marketplace; add a listings-by-product query to Core if that ever matters.
-        Offers = search.Search(Detail.Listing.ProductName, ListingFilters.None, 500).Hits
-            .Where(h => h.ProductId == Detail.Listing.ProductId).ToList();
+        Offers = search.ListingsForProduct(Detail.Listing.ProductId);
         if (Offers.Count == 0)
             Offers = [Detail.Listing];
         Verdict = PriceVerdict.For(Detail.Listing.CurrentPrice, Detail.Average90, Detail.Extremes?.LowPrice);

@@ -22,6 +22,7 @@ public partial class LoginForm : Form
         _session = session;
         _reset = reset;
         InitializeComponent();
+        Theme.Apply(this);
     }
 
     /// <summary>
